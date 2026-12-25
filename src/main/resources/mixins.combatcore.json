@@ -7,7 +7,7 @@
   "mixins": [],
   "client": [
     "MinecraftMixin",
-    "PlayerControllerMPMixin",
+    "PlayerControllerMPMixin",\n    "EntityLivingBaseMixin",
     "GameSettingsMixin"
   ],
   "injectors": {

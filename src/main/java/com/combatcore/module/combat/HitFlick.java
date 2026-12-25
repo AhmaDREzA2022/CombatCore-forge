@@ -34,14 +34,19 @@ public class HitFlick extends Module {
  private final Random random=new Random();
  private long lastFlickTime;
  private PendingAttack pendingAttack;
- public static boolean intercepting=false;
+ public static boolean intercepting=false;\n private static boolean suppressNextSwing=false;
 
  public HitFlick(){super("Hit Flick","Combat","Animates a sideways head flick around an attack to displace knockback");}
- @Override public void onEnable(){lastFlickTime=0L;intercepting=false;pendingAttack=null;}
+ public static boolean consumeSuppressedSwing(){
+  if(!suppressNextSwing)return false;
+  suppressNextSwing=false;return true;
+ }
+ @Override public void onEnable(){lastFlickTime=0L;intercepting=false;pendingAttack=null;suppressNextSwing=false;}
  @Override public void onDisable(){cancelPendingAttack();}
 
  public boolean tryIntercept(EntityPlayerSP player,Entity target){
-  if(!isEnabled()||pendingAttack!=null||!(target instanceof EntityLivingBase))return false;
+  if(!isEnabled()||!(target instanceof EntityLivingBase))return false;
+  if(pendingAttack!=null){suppressNextSwing=true;return true;}
   if(requireSprint.get()&&!player.isSprinting())return false;
   long now=System.currentTimeMillis();
   if(now-lastFlickTime<cooldownMs.getValue()||random.nextInt(100)>=chance.getValue())return false;
@@ -66,18 +71,22 @@ public class HitFlick extends Module {
   try{
    if(isEnabled()&&pending.player.isEntityAlive()&&pending.target!=null&&!pending.target.isDead&&pending.target.worldObj==pending.world){
     intercepting=true;
+    RotationUtil.sendLook(pending.player,pending.flickYaw,pending.player.rotationPitch);
     client.playerController.attackEntity(pending.player,pending.target);
     pending.player.swingItem();
    }
   }finally{
-   RotationUtil.restoreHeadFlick(pending.player,pending.originalYaw,pending.originalPitch,pending.originalHeadYaw);
+   if(isEnabled()&&pending.player==client.thePlayer&&pending.world==client.theWorld){
+    RotationUtil.sendLook(pending.player,pending.originalYaw,pending.originalPitch);
+   }
+   RotationUtil.restoreHeadFlick(pending.player,pending.originalHeadYaw);
    intercepting=false;
   }
  }
 
  private void cancelPendingAttack(){
   PendingAttack pending=pendingAttack;pendingAttack=null;
-  if(pending!=null)RotationUtil.restoreHeadFlick(pending.player,pending.originalYaw,pending.originalPitch,pending.originalHeadYaw);
+  if(pending!=null)RotationUtil.restoreHeadFlick(pending.player,pending.originalHeadYaw);
   intercepting=false;
  }
  private static final class PendingAttack{
