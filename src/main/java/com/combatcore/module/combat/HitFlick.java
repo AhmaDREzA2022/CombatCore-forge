@@ -34,7 +34,8 @@ public class HitFlick extends Module {
  private final Random random=new Random();
  private long lastFlickTime;
  private PendingAttack pendingAttack;
- public static boolean intercepting=false;\n private static boolean suppressNextSwing=false;
+ public static boolean intercepting=false;
+ private static boolean suppressNextSwing=false;
 
  public HitFlick(){super("Hit Flick","Combat","Animates a sideways head flick around an attack to displace knockback");}
  public static boolean consumeSuppressedSwing(){
@@ -55,8 +56,9 @@ public class HitFlick extends Module {
   if(flickYaw==null)return false;
   lastFlickTime=now;
   pendingAttack=new PendingAttack(player,target,player.worldObj,player.ticksExisted,
-    player.rotationYaw,player.rotationPitch,player.rotationYawHead);
-  RotationUtil.applyHeadFlick(player,flickYaw.floatValue());
+    player.rotationYaw,player.rotationPitch,player.rotationYawHead,flickYaw.floatValue());
+  RotationUtil.setHeadFlick(player,flickYaw.floatValue());
+  suppressNextSwing=true;
   return true;
  }
 
@@ -91,9 +93,9 @@ public class HitFlick extends Module {
  }
  private static final class PendingAttack{
   final EntityPlayerSP player;final Entity target;final World world;final int scheduledTick;
-  final float originalYaw,originalPitch,originalHeadYaw;
-  PendingAttack(EntityPlayerSP p,Entity t,World w,int tick,float yaw,float pitch,float head){
-   player=p;target=t;world=w;scheduledTick=tick;originalYaw=yaw;originalPitch=pitch;originalHeadYaw=head;
+  final float originalYaw,originalPitch,originalHeadYaw,flickYaw;
+  PendingAttack(EntityPlayerSP p,Entity t,World w,int tick,float yaw,float pitch,float head,float flick){
+   player=p;target=t;world=w;scheduledTick=tick;originalYaw=yaw;originalPitch=pitch;originalHeadYaw=head;flickYaw=flick;
   }
  }
  private float getBaseYaw(EntityPlayerSP player,Entity target){
