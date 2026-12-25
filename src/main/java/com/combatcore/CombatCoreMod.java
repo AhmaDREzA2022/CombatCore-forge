@@ -24,7 +24,7 @@ import org.lwjgl.input.Keyboard;
 import java.util.ArrayList;
 import java.util.List;
 
-@Mod(modid = CombatCoreMod.MODID, name = "Combat Core", version = "1.0.0", clientSideOnly = true)
+@Mod(modid = CombatCoreMod.MODID, name = "Combat Core", version = "1.1.0", clientSideOnly = true)
 @SideOnly(Side.CLIENT)
 public class CombatCoreMod {
 
