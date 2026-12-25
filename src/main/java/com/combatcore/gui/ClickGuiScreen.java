@@ -3,25 +3,26 @@ package com.combatcore.gui;
 import com.combatcore.CombatCoreMod;
 import com.combatcore.config.ConfigManager;
 import com.combatcore.module.Module;
+import com.combatcore.module.setting.BooleanSetting;
+import com.combatcore.module.setting.ModeSetting;
 import com.combatcore.module.setting.NumberSetting;
 import com.combatcore.module.setting.Setting;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.gui.ScaledResolution;
 import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
 
 import java.io.IOException;
 import java.util.List;
 
 /**
- * Simple ClickGUI for Combat Core (Forge 1.8.9 port).
- * Left-click toggles modules, right-click expands settings, drag sliders.
+ * Simple ClickGUI for Combat Core (Forge 1.8.9).
+ * Left-click toggles modules / cycles modes / toggles booleans / drags number sliders.
+ * Right-click expands settings.
  */
 public class ClickGuiScreen extends GuiScreen {
 
 	private static final int PANEL_X = 20;
 	private static final int PANEL_Y = 20;
-	private static final int PANEL_WIDTH = 140;
+	private static final int PANEL_WIDTH = 150;
 	private static final int MODULE_HEIGHT = 14;
 	private static final int SETTING_HEIGHT = 12;
 
@@ -51,9 +52,10 @@ public class ClickGuiScreen extends GuiScreen {
 
 			if (module == this.expanded) {
 				for (Setting<?> setting : module.getSettings()) {
+					drawRect(PANEL_X + 2, y, PANEL_X + PANEL_WIDTH - 2, y + SETTING_HEIGHT, 0xAA000000);
+
 					if (setting instanceof NumberSetting) {
 						NumberSetting ns = (NumberSetting) setting;
-						drawRect(PANEL_X + 2, y, PANEL_X + PANEL_WIDTH - 2, y + SETTING_HEIGHT, 0xAA000000);
 						this.fontRendererObj.drawStringWithShadow(ns.getDisplayString(), PANEL_X + 6, y + 2, 0xCCCCCC);
 
 						int barX = PANEL_X + 6;
@@ -62,9 +64,18 @@ public class ClickGuiScreen extends GuiScreen {
 						drawRect(barX, barY, barX + barW, barY + 2, 0xFF555555);
 						int fill = (int) (ns.getFraction() * barW);
 						drawRect(barX, barY, barX + fill, barY + 2, 0xFF4CAF50);
-
-						y += SETTING_HEIGHT;
+					} else if (setting instanceof BooleanSetting) {
+						BooleanSetting bs = (BooleanSetting) setting;
+						int color = bs.get() ? 0x55FF55 : 0xFF5555;
+						this.fontRendererObj.drawStringWithShadow(bs.getDisplayString(), PANEL_X + 6, y + 2, color);
+					} else if (setting instanceof ModeSetting) {
+						ModeSetting ms = (ModeSetting) setting;
+						this.fontRendererObj.drawStringWithShadow(ms.getDisplayString(), PANEL_X + 6, y + 2, 0x55AAFF);
+					} else {
+						this.fontRendererObj.drawStringWithShadow(setting.getName(), PANEL_X + 6, y + 2, 0xCCCCCC);
 					}
+
+					y += SETTING_HEIGHT;
 				}
 			}
 		}
@@ -92,16 +103,24 @@ public class ClickGuiScreen extends GuiScreen {
 
 			if (module == this.expanded) {
 				for (Setting<?> setting : module.getSettings()) {
-					if (setting instanceof NumberSetting) {
-						NumberSetting ns = (NumberSetting) setting;
-						if (mouseX >= PANEL_X && mouseX <= PANEL_X + PANEL_WIDTH
-								&& mouseY >= y && mouseY < y + SETTING_HEIGHT) {
-							this.dragging = ns;
-							updateSlider(ns, mouseX);
-							return;
+					if (mouseX >= PANEL_X && mouseX <= PANEL_X + PANEL_WIDTH
+							&& mouseY >= y && mouseY < y + SETTING_HEIGHT) {
+
+						if (mouseButton == 0) {
+							if (setting instanceof NumberSetting) {
+								this.dragging = (NumberSetting) setting;
+								updateSlider((NumberSetting) setting, mouseX);
+							} else if (setting instanceof BooleanSetting) {
+								((BooleanSetting) setting).toggle();
+								ConfigManager.markDirty();
+							} else if (setting instanceof ModeSetting) {
+								((ModeSetting) setting).cycle();
+								ConfigManager.markDirty();
+							}
 						}
-						y += SETTING_HEIGHT;
+						return;
 					}
+					y += SETTING_HEIGHT;
 				}
 			}
 		}
@@ -125,7 +144,7 @@ public class ClickGuiScreen extends GuiScreen {
 		int barX = PANEL_X + 6;
 		int barW = PANEL_WIDTH - 16;
 		float frac = (mouseX - barX) / (float) barW;
-		ns.setValue(ns.valueAtFraction(frac));
+		ns.setValue(Integer.valueOf(ns.valueAtFraction(frac)));
 		ConfigManager.markDirty();
 	}
 

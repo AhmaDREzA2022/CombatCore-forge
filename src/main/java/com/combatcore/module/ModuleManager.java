@@ -2,6 +2,7 @@ package com.combatcore.module;
 
 import com.combatcore.config.ConfigManager;
 import com.combatcore.module.combat.BlockHit;
+import com.combatcore.module.combat.HitFlick;
 import com.combatcore.module.combat.JumpReset;
 import com.combatcore.module.combat.STap;
 import com.combatcore.module.combat.WTap;
@@ -24,6 +25,7 @@ public final class ModuleManager {
 		this.modules.add(new STap());
 		this.modules.add(new JumpReset());
 		this.modules.add(new BlockHit());
+		this.modules.add(new HitFlick());
 	}
 
 	public List<Module> getModules() {

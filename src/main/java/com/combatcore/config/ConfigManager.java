@@ -2,6 +2,8 @@ package com.combatcore.config;
 
 import com.combatcore.CombatCoreMod;
 import com.combatcore.module.Module;
+import com.combatcore.module.setting.BooleanSetting;
+import com.combatcore.module.setting.ModeSetting;
 import com.combatcore.module.setting.NumberSetting;
 import com.combatcore.module.setting.Setting;
 import com.google.gson.GsonBuilder;
@@ -134,11 +136,17 @@ public final class ConfigManager {
 			JsonObject settings = entry.getAsJsonObject("settings");
 			for (Setting<?> setting : module.getSettings()) {
 				JsonElement value = settings.get(setting.getName());
-				if (value == null || !value.isJsonPrimitive() || !(setting instanceof NumberSetting)) {
+				if (value == null || !value.isJsonPrimitive()) {
 					continue;
 				}
 				try {
-					((NumberSetting) setting).setValue(value.getAsInt());
+					if (setting instanceof NumberSetting) {
+						((NumberSetting) setting).setValue(Integer.valueOf(value.getAsInt()));
+					} else if (setting instanceof BooleanSetting) {
+						((BooleanSetting) setting).setValue(Boolean.valueOf(value.getAsBoolean()));
+					} else if (setting instanceof ModeSetting) {
+						((ModeSetting) setting).setValue(Integer.valueOf(value.getAsInt()));
+					}
 				} catch (RuntimeException ignored) {
 				}
 			}
@@ -209,6 +217,8 @@ public final class ConfigManager {
 			Object value = setting.getValue();
 			if (value instanceof Integer) {
 				settings.addProperty(setting.getName(), (Integer) value);
+			} else if (value instanceof Boolean) {
+				settings.addProperty(setting.getName(), (Boolean) value);
 			}
 		}
 		entry.add("settings", settings);
